@@ -13,3 +13,14 @@ sealos run labring/openebs:v3.4.0
 sealos run --env HELM_OPTS="--set higress-console.domain=console.8.218.172.255.nip.io" labring/higress:v1.1.0 
 ```
 
+
+```shell
+sealos run --env NAME=higress-external --env NAMESPACE=higress-external \
+  --env HELM_OPTS="--set global.ingressClass=external \
+    --set higress-core.gateway.service.type=NodePort \
+    --set higress-core.gateway.service.ports[0].name=https \
+    --set higress-core.gateway.service.ports[0].port=443 \
+    --set higress-core.gateway.service.ports[0].targetPort=443 \
+    --set higress-core.gateway.service.ports[0].nodePort=30443" \
+  "$image"
+```
