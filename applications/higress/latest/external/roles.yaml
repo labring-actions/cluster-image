@@ -1,0 +1,73 @@
+{{- $system := .Release.Namespace }}
+{{- range $ns := list $system .Values.global.watchNamespace }}
+{{- $name := ternary "higress-controller" (printf "higress-controller-%s" $system) (eq $ns $system) }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+rules:
+- apiGroups: [""]
+  resources: [services, endpoints, pods, configmaps, secrets]
+  verbs: [get, list, watch]
+- apiGroups: [discovery.k8s.io]
+  resources: [endpointslices]
+  verbs: [get, list, watch]
+- apiGroups: [networking.istio.io]
+  resources: [envoyfilters]
+  verbs: [get, list, watch]
+{{- if eq $ns $system }}
+- apiGroups: [""]
+  resources: [secrets, configmaps]
+  verbs: [create, update]
+{{- else }}
+- apiGroups: [networking.k8s.io]
+  resources: [ingresses]
+  verbs: [get, list, watch]
+- apiGroups: [networking.higress.io]
+  resources: [http2rpcs, mcpbridges]
+  verbs: [get, list, watch]
+- apiGroups: [extensions.higress.io]
+  resources: [wasmplugins]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+- kind: ServiceAccount
+  name: higress-controller
+  namespace: {{ $system }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: higress-gateway-{{ $system }}
+  namespace: {{ $system }}
+rules:
+- apiGroups: [""]
+  resources: [secrets]
+  verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: higress-gateway-{{ $system }}
+  namespace: {{ $system }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: higress-gateway-{{ $system }}
+subjects:
+- kind: ServiceAccount
+  name: higress-gateway
+  namespace: {{ $system }}
+{{- end }}
+{{- end }}

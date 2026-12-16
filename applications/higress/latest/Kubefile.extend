@@ -1,0 +1,7 @@
+# Optional local build for a trusted Higress v2.1.3 image with /install.sh.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY charts/external charts/external
+COPY registry registry
+COPY install.sh higress-profile.sh
+CMD ["bash higress-profile.sh --base-install"]
